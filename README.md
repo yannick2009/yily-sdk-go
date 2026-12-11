@@ -88,6 +88,38 @@ Use a read-scoped PAT for applications that only need to load configuration. PAT
 
 Use HTTPS for deployed applications. The HTTP URL in the example is intended for local development only.
 
+## Configuration
+
+`yily.NewClient(config)` accepts:
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `BaseURL` | `string` | yes | Root URL of the Yily instance. Must be an absolute HTTP or HTTPS URL without credentials, query string, or fragment. |
+| `EnvironmentID` | `string` | yes | Environment identifier (`ENV…`) to read from. |
+| `Token` | `string` | yes | Read-scoped PAT prefixed with `yily_`. |
+| `HTTPClient` | `*http.Client` | no | Custom HTTP client, for example for a proxy, mutual TLS, a custom certificate authority, or tests. Defaults to a new `http.Client` configured with `Timeout`. |
+| `Timeout` | `time.Duration` | no | Per-request timeout. Defaults to 5 seconds when zero or negative. |
+
+### Timeout precedence
+
+`Timeout` is applied by the SDK to every request through the request context, including when `HTTPClient` is set. The deadline covers the whole exchange, including reading the response body. A request is canceled at the earliest applicable deadline:
+
+1. the caller's context deadline;
+2. `Config.Timeout` (5 seconds by default);
+3. `HTTPClient.Timeout`, when set to a shorter value.
+
+A longer `HTTPClient.Timeout` does not extend `Config.Timeout`; raise `Config.Timeout` instead. Because the deadline is carried by the context, a custom client must honor `req.Context()` for the timeout and caller cancellation to take effect.
+
+### Custom HTTP client
+
+`HTTPClient` is caller-supplied code. It receives the PAT in the request headers and the retrieved values in the responses, so it must be trusted like the application itself. When supplying a custom client:
+
+- honor `req.Context()` so `Timeout` and caller cancellation take effect;
+- do not log, cache, or persist the PAT or retrieved values;
+- do not disable TLS verification.
+
+The SDK still validates `BaseURL` and sets the `Authorization` header itself. `HTTPClient` is never required: omit it to use the default client.
+
 ## Supported Struct Field Types
 
 The loader automatically converts Yily variables into the following Go types:

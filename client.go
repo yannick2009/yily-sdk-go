@@ -26,8 +26,12 @@ type Client struct {
 
 // NewClient validates cfg and returns a Client for the configured environment.
 //
-// If cfg.HTTPClient is nil, NewClient creates an http.Client using cfg.Timeout
-// (5 seconds when Timeout is zero or negative).
+// Timeout defaults to 5 seconds when zero or negative and is applied to every
+// request through its context, including when cfg.HTTPClient is set.
+//
+// If cfg.HTTPClient is nil, NewClient creates an http.Client using cfg.Timeout.
+// Otherwise the provided client is used as-is; its own timeout only takes
+// effect when it is shorter than cfg.Timeout.
 func NewClient(cfg Config) (*Client, error) {
 	if err := cfg.validate(); err != nil {
 		return nil, err
@@ -144,7 +148,7 @@ func (c *Client) getValue(ctx context.Context, name string, version int) (string
 // values in one batch. Changes made between those requests may affect the
 // result, so the map is not an atomic snapshot.
 func (c *Client) GetAll(ctx context.Context) (map[string]string, error) {
-	path := fmt.Sprintf("/environments/%s/variables", c.environmentID)
+	path := fmt.Sprintf("/environments/%s/variables", url.PathEscape(c.environmentID))
 
 	var resp apiResponse[[]struct {
 		Name string `json:"name"`
@@ -224,7 +228,7 @@ func (c *Client) fetchBatchValues(ctx context.Context, selections []batchVariabl
 		return nil, fmt.Errorf("yily: failed to encode request: %w", err)
 	}
 
-	path := fmt.Sprintf("/environments/%s/variables/values", c.environmentID)
+	path := fmt.Sprintf("/environments/%s/variables/values", url.PathEscape(c.environmentID))
 
 	var resp apiResponse[map[string]string]
 	if err := c.do(ctx, http.MethodPost, path, nil, bytes.NewReader(body), &resp); err != nil {
@@ -238,8 +242,9 @@ func (c *Client) fetchBatchValues(ctx context.Context, selections []batchVariabl
 	return resp.Data, nil
 }
 
-// do sends an HTTP request, adds the Bearer token, applies the client timeout,
-// and decodes the response envelope into out.
+// do sends an HTTP request, adds the Bearer token, applies the configured
+// timeout to the request context, and decodes the response envelope into out.
+// The timeout applies even when the Client uses a custom HTTPClient.
 // Non-2xx responses are converted to ErrUnauthorized, ErrNotFound, or an *APIError.
 func (c *Client) do(ctx context.Context, method, path string, query url.Values, body io.Reader, out any) error {
 	reqURL := c.baseURL + path
