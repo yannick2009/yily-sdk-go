@@ -14,35 +14,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
-    name: Format, vet, build and test
+  checks:
+    name: Lint, test and build
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
 
-      - name: Set up Go
-        uses: actions/setup-go@v5
+      - name: Install Nix
+        uses: cachix/install-nix-action@v31.11.3
         with:
-          go-version-file: go.mod
-          cache: true
+          extra_nix_config: |
+            experimental-features = nix-command flakes
 
-      - name: Check formatting
-        run: |
-          unformatted=$(gofmt -l .)
-          if [ -n "$unformatted" ]; then
-            echo "The following files are not gofmt-formatted:"
-            echo "$unformatted"
-            exit 1
-          fi
-
-      - name: Vet
-        run: go vet ./...
-
-      - name: Build
-        run: go build ./...
+      - name: Lint
+        run: nix develop --command just lint
 
       - name: Test
-        run: go test ./...
+        run: nix develop --command just test
+
+      - name: Build
+        run: nix develop --command just build
+
+      - name: Upload coverage
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: coverage
+          path: coverage/coverage.out
+          if-no-files-found: ignore

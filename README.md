@@ -179,6 +179,18 @@ The SDK exposes sentinel errors that can be inspected with standard `errors.Is`:
 - `yily.ErrInvalidTag`: a struct tag is malformed or contains an unsupported option.
 - `yily.ErrConflictingVariableVersion`: the same variable is tagged with different versions in one struct.
 
+## Development
+
+Development uses the Nix flake and [just](https://github.com/casey/just):
+
+```bash
+nix develop          # shell with Go, golangci-lint, just and nixfmt
+just lint            # check formatting and run golangci-lint
+just test            # run the tests with coverage
+just build           # build every package
+just fmt             # format the Go and Nix code
+```
+
 ## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.

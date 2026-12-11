@@ -1,0 +1,40 @@
+# golangci-lint configuration for the Yily Go SDK.
+#
+# Run `just lint` (which also verifies gofmt formatting) from the dev shell.
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  # errcheck, govet, ineffassign, staticcheck and unused.
+  default: standard
+
+  enable:
+    - bodyclose      # HTTP response bodies must be closed.
+    - copyloopvar    # Redundant loop variable copies (Go 1.22+).
+    - errorlint      # Correct error wrapping and errors.Is/As usage.
+    - misspell       # Common English misspellings in comments and strings.
+    - nilerr         # Returning nil after checking a non-nil error.
+    - noctx          # HTTP requests must carry a context.
+    - nolintlint     # nolint directives must be specific and explained.
+    - predeclared    # Shadowing predeclared identifiers (error, len, ...).
+    - unconvert      # Unnecessary type conversions.
+    - unparam        # Unused function parameters and results.
+    - usestdlibvars  # Prefer stdlib constants (http.MethodGet, ...).
+    - whitespace     # Unnecessary blank lines.
+
+  settings:
+    misspell:
+      locale: US
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+
+  exclusions:
+    generated: lax
+    presets:
+      - comments
+      - common-false-positives
+      - legacy
+      - std-error-handling
